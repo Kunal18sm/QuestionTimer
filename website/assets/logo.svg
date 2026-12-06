@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <defs>
+    <linearGradient id="qtGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="55%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+  </defs>
+  <rect width="108" height="108" rx="26" fill="url(#qtGrad)"/>
+  <rect x="44" y="23" width="20" height="6" rx="3" fill="#FFFFFF"/>
+  <rect x="51" y="28" width="6" height="5" fill="#FFFFFF"/>
+  <circle cx="54" cy="58" r="24" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+  <path d="M71.5 35.5 L75.7 31.3 C76.8 30.2 78.6 30.2 79.7 31.3 C80.8 32.4 80.8 34.2 79.7 35.3 L75.5 39.5 Z" fill="#FFFFFF"/>
+  <path d="M54 58 L54 44 M54 58 L64 58" stroke="#DBEAFE" stroke-width="4.2" stroke-linecap="round"/>
+  <circle cx="54" cy="58" r="3.5" fill="#FFFFFF"/>
+</svg>

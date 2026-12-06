@@ -1,0 +1,12 @@
+{
+  "appName": "Question Timer",
+  "packageName": "com.questiontimer.app",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "apkFileName": "question-timer-v1.0.0.apk",
+  "apkUrl": "./downloads/question-timer-v1.0.0.apk",
+  "apkSize": "1.27 MB",
+  "minAndroid": "Android 8.0 (Oreo, API 26)+",
+  "releaseDate": "2026-12-06",
+  "releaseDateFormatted": "December 6, 2026"
+}

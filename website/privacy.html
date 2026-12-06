@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Question Timer</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="./index.html" class="brand">
+        <img src="./assets/logo.svg" alt="Question Timer Logo" />
+        <span>Question Timer</span>
+      </a>
+      <div class="nav-actions">
+        <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle theme"></button>
+        <a href="./index.html" class="btn btn-secondary">Back to Home</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <article class="doc-container">
+      <h1>Privacy Policy</h1>
+      <p style="color: var(--text-muted);">
+        Effective Date: <span data-release-date>December 6, 2026</span> • App Version <span data-version-number>1.0.0</span>
+      </p>
+
+      <h2>1. 100% Offline Operation</h2>
+      <p>
+        Question Timer does not request the Android <code>INTERNET</code> permission. The application operates completely offline on your device and never transmits data to external servers.
+      </p>
+
+      <h2>2. Data Stored Locally</h2>
+      <p>
+        The app stores only your question timer session records (session number, start date, start time, end time, and duration) and your app preferences (selected theme and floating button coordinates) locally in Android Room and DataStore storage on your device. You can delete individual sessions or clear all history at any time from History or Settings.
+      </p>
+
+      <h2>3. Permissions Explained</h2>
+      <ul>
+        <li><strong>Display Over Other Apps (Overlay):</strong> Used strictly to show the movable START/STOP floating stopwatch button while you study in other applications.</li>
+        <li><strong>Accessibility Service (Optional Tap-Anywhere Stop):</strong> Requested only with your explicit consent if you enable tap-anywhere auto-stop across other apps. Window content retrieval is explicitly disabled (<code>canRetrieveWindowContent="false"</code>). Question Timer never reads, captures, or stores screen text, passwords, form fields, or personal information.</li>
+        <li><strong>Foreground Service & Notifications:</strong> Used only to keep the stopwatch accurate while switching apps and display an ongoing timer notification when the floating pill is active.</li>
+      </ul>
+
+      <h2>4. Analytics and Third Parties</h2>
+      <p>
+        Question Timer contains no third-party advertising SDKs, no analytics trackers, and no external crash-reporting services.
+      </p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Question Timer</strong> • <span data-version-tag>v1.0.0</span> (<span data-version-code>Build 1</span>)
+      </div>
+      <div class="footer-links">
+        <a href="./index.html">Home</a>
+        <a href="./index.html#download">Download APK</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./js/main.js"></script>
+</body>
+</html>

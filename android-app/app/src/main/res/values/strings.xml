@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Question Timer</string>
+    <string name="accessibility_service_label">Question Timer Tap Detection</string>
+    <string name="accessibility_service_description">Detects when you tap an option or element in another study app while the Question Timer is running so the timer stops and saves automatically. Does NOT read, collect, or store screen text, passwords, or personal data.</string>
+    <string name="notification_channel_name">Floating Timer</string>
+    <string name="notification_channel_description">Keeps the floating question timer accurate in the background.</string>
+</resources>
