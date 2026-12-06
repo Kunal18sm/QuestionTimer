@@ -9,7 +9,7 @@ Static, GitHub Pages-ready website for downloading the **Question Timer** Androi
 - `version.json` — Centralized version, APK filename, file size, min Android version, and release date
 - `css/styles.css` — Responsive light/dark theme styling
 - `js/main.js` — Theme switcher and `version.json` hydration
-- `downloads/question-timer-v1.0.0.apk` — Release Android APK
+- `downloads/question-timer-v1.0.1.apk` — Release Android APK
 - `.nojekyll` & `_config.yml` — GitHub Pages configuration
 
 ## Updating for Future Releases

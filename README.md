@@ -11,4 +11,4 @@ A complete, offline Android application (**Question Timer**) for tracking indivi
 
 - Android setup & build guide: [`android-app/README.md`](./android-app/README.md)
 - Website & GitHub Pages guide: [`website/README.md`](./website/README.md)
-- Direct APK output: [`website/downloads/question-timer-v1.0.0.apk`](./website/downloads/question-timer-v1.0.0.apk)
+- Direct APK output: [`website/downloads/question-timer-v1.0.1.apk`](./website/downloads/question-timer-v1.0.1.apk)

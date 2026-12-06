@@ -15,6 +15,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.TypedValue
 import android.view.Gravity
@@ -34,8 +35,10 @@ import com.questiontimer.app.model.TimerStatus
 import com.questiontimer.app.util.TimeFormatter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -52,13 +55,13 @@ class FloatingTimerService : Service() {
     private var overlayView: LinearLayout? = null
     private var statusDotView: View? = null
     private var timeTextView: TextView? = null
-    private var actionBadgeView: TextView? = null
     private var layoutParams: WindowManager.LayoutParams? = null
 
     private var currentThemeMode: ThemeMode = ThemeMode.SYSTEM
     private var isCurrentlyRunning: Boolean = false
-    private var lastSavedMessageUntilMs: Long = 0L
-    private var lastSavedText: String = ""
+    private var showStoppedUntilElapsedMs: Long = 0L
+    private var lastStoppedDurationMs: Long = 0L
+    private var resetDisplayJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -110,6 +113,7 @@ class FloatingTimerService : Service() {
     }
 
     override fun onDestroy() {
+        resetDisplayJob?.cancel()
         removeOverlay()
         serviceScope.cancel()
         super.onDestroy()
@@ -132,42 +136,32 @@ class FloatingTimerService : Service() {
         }.apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            elevation = dp(8).toFloat()
+            setPadding(dp(11), dp(6), dp(12), dp(6))
+            elevation = dp(4).toFloat()
         }
 
         val dot = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(9), dp(9)).apply {
-                marginEnd = dp(8)
+            layoutParams = LinearLayout.LayoutParams(dp(7), dp(7)).apply {
+                marginEnd = dp(7)
             }
         }
 
         val timerText = TextView(this).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             typeface = Typeface.create("monospace", Typeface.BOLD)
             includeFontPadding = false
+            letterSpacing = 0.02f
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                marginEnd = dp(10)
-            }
-        }
-
-        val badgeText = TextView(this).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setPadding(dp(10), dp(4), dp(10), dp(4))
-            includeFontPadding = false
+            )
         }
 
         container.addView(dot)
         container.addView(timerText)
-        container.addView(badgeText)
 
         statusDotView = dot
         timeTextView = timerText
-        actionBadgeView = badgeText
         overlayView = container
 
         val params = WindowManager.LayoutParams(
@@ -267,15 +261,22 @@ class FloatingTimerService : Service() {
 
     private fun handlePillTap() {
         when (app.timerEngine.timerStatus.value) {
-            is TimerStatus.Idle -> app.timerEngine.startTimer()
-            is TimerStatus.Running -> app.timerEngine.stopTimerFromButton()
+            is TimerStatus.Idle -> {
+                showStoppedUntilElapsedMs = 0L
+                resetDisplayJob?.cancel()
+                app.timerEngine.startTimer()
+            }
+
+            is TimerStatus.Running -> {
+                app.timerEngine.stopTimerFromButton()
+            }
         }
     }
 
     private fun clampToScreen(params: WindowManager.LayoutParams) {
         val metrics = resources.displayMetrics
-        val viewWidth = overlayView?.width?.takeIf { it > 0 } ?: 320
-        val viewHeight = overlayView?.height?.takeIf { it > 0 } ?: 120
+        val viewWidth = overlayView?.width?.takeIf { it > 0 } ?: 200
+        val viewHeight = overlayView?.height?.takeIf { it > 0 } ?: 90
         params.x = params.x.coerceIn(0, (metrics.widthPixels - viewWidth).coerceAtLeast(0))
         params.y = params.y.coerceIn(0, (metrics.heightPixels - viewHeight).coerceAtLeast(0))
     }
@@ -290,6 +291,10 @@ class FloatingTimerService : Service() {
             }.collect { (status, theme) ->
                 currentThemeMode = theme
                 val running = status is TimerStatus.Running
+                if (running) {
+                    showStoppedUntilElapsedMs = 0L
+                    resetDisplayJob?.cancel()
+                }
                 if (running != isCurrentlyRunning) {
                     isCurrentlyRunning = running
                     updateOutsideTouchFlag(running)
@@ -301,11 +306,16 @@ class FloatingTimerService : Service() {
 
         serviceScope.launch {
             app.timerEngine.lastCompletedSession.collect { summary ->
-                lastSavedText = TimeFormatter.formatDurationReadable(summary.durationMs)
-                lastSavedMessageUntilMs = System.currentTimeMillis() + 2000L
+                lastStoppedDurationMs = summary.durationMs
+                showStoppedUntilElapsedMs = SystemClock.elapsedRealtime() + STOPPED_HOLD_DURATION_MS
                 renderOverlay(app.timerEngine.timerStatus.value)
-                kotlinx.coroutines.delay(2100L)
-                renderOverlay(app.timerEngine.timerStatus.value)
+
+                resetDisplayJob?.cancel()
+                resetDisplayJob = serviceScope.launch {
+                    delay(STOPPED_HOLD_DURATION_MS + 50L)
+                    showStoppedUntilElapsedMs = 0L
+                    renderOverlay(app.timerEngine.timerStatus.value)
+                }
             }
         }
 
@@ -363,60 +373,57 @@ class FloatingTimerService : Service() {
         val container = overlayView ?: return
         val dot = statusDotView ?: return
         val timeTv = timeTextView ?: return
-        val badgeTv = actionBadgeView ?: return
 
         val dark = isDarkThemeActive()
         val density = resources.displayMetrics.density
+        val showingStoppedHold = status is TimerStatus.Idle &&
+            SystemClock.elapsedRealtime() < showStoppedUntilElapsedMs
 
-        val bgColor = if (dark) Color.parseColor("#EE111827") else Color.parseColor("#F5FFFFFF")
-        val borderColor = if (status is TimerStatus.Running) {
-            Color.parseColor("#EF4444")
-        } else if (dark) {
-            Color.parseColor("#334155")
-        } else {
-            Color.parseColor("#CBD5E1")
+        // Faded semi-transparent black surface so the compact pill stays unobtrusive over any app
+        val bgColor = when {
+            status is TimerStatus.Running -> Color.parseColor("#BF0B0F17")
+            dark -> Color.parseColor("#A60F172A")
+            else -> Color.parseColor("#9E111827")
         }
-        val textColor = if (dark) Color.parseColor("#F8FAFC") else Color.parseColor("#0F172A")
+
+        val borderColor = when {
+            status is TimerStatus.Running -> Color.parseColor("#CCEF4444")
+            showingStoppedHold -> Color.parseColor("#CC10B981")
+            else -> Color.parseColor("#4DFFFFFF")
+        }
+
+        val dotColor = when {
+            status is TimerStatus.Running -> Color.parseColor("#EF4444")
+            showingStoppedHold -> Color.parseColor("#10B981")
+            else -> Color.parseColor("#60A5FA")
+        }
 
         container.background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = 28f * density
+            cornerRadius = 20f * density
             setColor(bgColor)
-            setStroke((1.5f * density).toInt(), borderColor)
+            setStroke((1f * density).toInt().coerceAtLeast(1), borderColor)
         }
 
-        val dotColor = when (status) {
-            is TimerStatus.Running -> Color.parseColor("#EF4444")
-            is TimerStatus.Idle -> Color.parseColor("#2563EB")
-        }
         dot.background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(dotColor)
         }
 
-        timeTv.setTextColor(textColor)
-
-        when (status) {
-            is TimerStatus.Running -> {
-                timeTv.text = TimeFormatter.formatStopwatch(status.elapsedMs)
-                badgeTv.text = "STOP"
-                badgeTv.setTextColor(Color.WHITE)
-                badgeTv.background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = 16f * density
-                    setColor(Color.parseColor("#DC2626"))
-                }
+        timeTv.setTextColor(
+            when {
+                showingStoppedHold -> Color.parseColor("#A7F3D0")
+                else -> Color.parseColor("#F8FAFC")
             }
+        )
 
+        timeTv.text = when (status) {
+            is TimerStatus.Running -> TimeFormatter.formatStopwatch(status.elapsedMs)
             is TimerStatus.Idle -> {
-                val showSaved = System.currentTimeMillis() < lastSavedMessageUntilMs && lastSavedText.isNotEmpty()
-                timeTv.text = if (showSaved) "Saved $lastSavedText" else "00:00.0"
-                badgeTv.text = "START"
-                badgeTv.setTextColor(Color.WHITE)
-                badgeTv.background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = 16f * density
-                    setColor(Color.parseColor("#2563EB"))
+                if (showingStoppedHold) {
+                    TimeFormatter.formatStopwatch(lastStoppedDurationMs)
+                } else {
+                    "00:00.0"
                 }
             }
         }
@@ -431,7 +438,6 @@ class FloatingTimerService : Service() {
         overlayView = null
         statusDotView = null
         timeTextView = null
-        actionBadgeView = null
         layoutParams = null
     }
 
@@ -464,9 +470,9 @@ class FloatingTimerService : Service() {
 
         val title = if (isRunning) "Question Timer running" else "Floating Question Timer ready"
         val body = if (isRunning) {
-            "Tap anywhere on your question or STOP to record."
+            "Tap anywhere on your question or tap the pill to stop."
         } else {
-            "Tap START on the floating pill when solving a question."
+            "Tap the floating timer pill when starting a question."
         }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
@@ -483,6 +489,7 @@ class FloatingTimerService : Service() {
     companion object {
         const val CHANNEL_ID = "floating_timer_channel"
         const val NOTIFICATION_ID = 1001
+        const val STOPPED_HOLD_DURATION_MS = 5_000L
         const val ACTION_START = "com.questiontimer.app.ACTION_START_OVERLAY"
         const val ACTION_HIDE = "com.questiontimer.app.ACTION_HIDE_OVERLAY"
 
